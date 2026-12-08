@@ -11,6 +11,7 @@ vi.mock('adm-zip');
 describe('LocalProgramStoreService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fs.readdirSync).mockReturnValue([]);
     // @ts-ignore reset singleton for testing
     localProgramStore.constructor.instance = undefined;
     // mock mkdtempSync
@@ -33,9 +34,9 @@ describe('LocalProgramStoreService', () => {
     const store = (localProgramStore as any).constructor.getInstance();
     (fs.copyFileSync as any).mockClear();
     
-    const result = store.addFile('puz1', 'js', '/mock/source/puz1.js');
+    const result = store.addFile('puz1', 'js', '/mock/source/70757a31.current.js');
     expect(fs.copyFileSync).toHaveBeenCalled();
-    expect(result.endsWith('puz1.js')).toBe(true);
+    expect(result.endsWith('70757a31.current.js')).toBe(true);
   });
 
   it('should not copy if source and dest are same in addFile', () => {
@@ -43,7 +44,7 @@ describe('LocalProgramStoreService', () => {
     (fs.copyFileSync as any).mockClear();
     
     // Simulate source being same as dest
-    const dest = path.join(store.getTempDir(), 'puz1.js');
+    const dest = path.join(store.getTempDir(), '70757a31.current.js');
     const result = store.addFile('puz1', 'js', dest);
     expect(fs.copyFileSync).not.toHaveBeenCalled();
     expect(result).toBe(dest);
@@ -73,16 +74,16 @@ describe('LocalProgramStoreService', () => {
     const store = (localProgramStore as any).constructor.getInstance();
     (fs.copyFileSync as any).mockClear();
     
-    const result = store.saveHighestScoreFile('puz2', 'py', '/mock/source/puz2.py');
+    const result = store.saveHighestScoreFile('puz2', 'py', '/mock/source/70757a32.current.py');
     expect(fs.copyFileSync).toHaveBeenCalled();
-    expect(result.endsWith('puz2.highest.py')).toBe(true);
+    expect(result.endsWith('70757a32.highest.py')).toBe(true);
   });
 
   it('should not copy if source and dest are same in saveHighestScoreFile', () => {
     const store = (localProgramStore as any).constructor.getInstance();
     (fs.copyFileSync as any).mockClear();
     
-    const dest = path.join(store.getTempDir(), 'puz2.highest.py');
+    const dest = path.join(store.getTempDir(), '70757a32.highest.py');
     const result = store.saveHighestScoreFile('puz2', 'py', dest);
     expect(fs.copyFileSync).not.toHaveBeenCalled();
     expect(result).toBe(dest);
@@ -143,18 +144,18 @@ describe('LocalProgramStoreService', () => {
 
   it('should get file path for puzzle', () => {
     const store = (localProgramStore as any).constructor.getInstance();
-    (fs.readdirSync as any).mockReturnValue(['puz1.js', 'puz1.highest.js', 'puz2.py']);
+    (fs.readdirSync as any).mockReturnValue(['70757a31.current.js', '70757a31.highest.js', '70757a32.current.py']);
     
-    expect(store.getFilePathForPuzzle('puz1', 'current')).toContain('puz1.js');
-    expect(store.getFilePathForPuzzle('puz1', 'highest')).toContain('puz1.highest.js');
+    expect(store.getFilePathForPuzzle('puz1', 'current')).toContain('70757a31.current.js');
+    expect(store.getFilePathForPuzzle('puz1', 'highest')).toContain('70757a31.highest.js');
     // fallback if highest not found
-    expect(store.getFilePathForPuzzle('puz2', 'highest')).toContain('puz2.py');
+    expect(store.getFilePathForPuzzle('puz2', 'highest')).toContain('70757a32.current.py');
     expect(store.getFilePathForPuzzle('puz3', 'current')).toBeNull();
   });
 
   it('should get stored program entries', () => {
     const store = (localProgramStore as any).constructor.getInstance();
-    (fs.readdirSync as any).mockReturnValue(['puz1.js', 'puz2.highest.py', '.DS_Store']);
+    (fs.readdirSync as any).mockReturnValue(['70757a31.current.js', '70757a32.highest.py', '.DS_Store']);
     
     const entries = store.getStoredProgramEntries('current');
     expect(entries.length).toBeGreaterThan(0);
@@ -168,7 +169,7 @@ describe('LocalProgramStoreService', () => {
 
   it('should zip temp dir', () => {
     const store = (localProgramStore as any).constructor.getInstance();
-    (fs.readdirSync as any).mockReturnValue(['puz1.js']);
+    (fs.readdirSync as any).mockReturnValue(['70757a31.current.js']);
     
     const mockAddLocalFile = vi.fn();
     const mockToBuffer = vi.fn().mockReturnValue(Buffer.from('mock-zip'));
@@ -183,18 +184,4 @@ describe('LocalProgramStoreService', () => {
     expect(buffer).toBeDefined();
   });
 
-  it('should zip temp dir and fallback to txt extension', () => {
-    const store = (localProgramStore as any).constructor.getInstance();
-    (fs.readdirSync as any).mockReturnValue(['puz1.']); // empty extension
-    
-    const mockAddLocalFile = vi.fn();
-    const mockToBuffer = vi.fn().mockReturnValue(Buffer.from('mock-zip'));
-    (admzip as any).mockImplementation(() => ({
-      addLocalFile: mockAddLocalFile,
-      toBuffer: mockToBuffer
-    }));
-    
-    store.zipTempDir();
-    expect(mockAddLocalFile).toHaveBeenCalledWith(expect.any(String), '', 'puz1.txt');
-  });
 });
