@@ -197,3 +197,26 @@ uv --directory "../ntut-exam-score-gsheet-syncer" run python scripts/check_cover
 部署失敗時停止寫入並保留資料庫、提交及錯誤紀錄，修正後重新驗證新版。資料復原演練以備份與新版程式進行。
 
 目前交付為修改規劃與任務清單，應用程式與正式資料維持現況。
+
+## 10. 實作提交規劃（2026-12-09）
+
+使用設定檔 `../exam-config.json`，不提交其中的考試內容。三個專案均使用 `fix/use-actual-puzzles-id` 分支。遠端已取得最新狀態，基底與第 2 節一致。
+
+以下訊息沿用各專案既有的 `docs:`／`fix:`／`test:` 風格。每筆程式提交均先通過對應測試及獨立審查，跨專案完整通過後再考慮合併。
+
+| 順序 | 專案 | 提交訊息 | 範圍與驗證 |
+| --- | --- | --- | --- |
+| 1 | 學生端 | `docs: record coordinated question ID implementation commits` | 固定此次提交範圍、指定設定檔與驗收方式 |
+| 2 | 學生端 | `fix: preserve actual puzzle IDs in stored program files` | 安全檔名、點號與大小寫、本次／最高分、壓縮與重新評測的檔案對應測試 |
+| 3 | 學生端 | `fix: upload score results with configured puzzle IDs` | 設定驗證、精確ID、選定版本、配分、特殊規則、程式碼提交與離線重送測試 |
+| 4 | 後端 | `fix: validate score submissions against configured puzzle IDs` | 精確ID及結果結構驗證、未知題目拒絕、保存內容與錯誤時原資料保留 |
+| 5 | 後端與助教畫面 | `fix: resolve judged results by actual puzzle IDs` | 移除順序替代查找，重新評測合併、統計及畫面結果測試 |
+| 6 | 同步程式 | `fix: map score uploads by actual configured question IDs` | 精確ID查表，保留題號欄位與明確對應檔、逐題錯誤警告、上傳值與dry run零寫入測試 |
+| 7 | 各專案 | `test: verify coordinated actual question ID workflow` | 視整合補測需求各自提交，核對三端相同合成結果，指定設定檔dry run與完整回歸 |
+| 8 | 各專案 | `docs: document actual question ID deployment and verification` | 各端配對版本、檢查命令與實際結果，依所需文件各自提交 |
+
+舊測試保留至新預期行為測試全部通過。隨後移除只驗證已淘汰行為的案例，其餘回歸測試持續保留。涉及行為改變的既有斷言，在新測試通過後才調整。
+
+同步程式保留現有試算表版面檢查，建表與同步使用同一份設定檔。題目重排或配分改變時重新建立試算表，或明確設定欄位對應並核對公式。本次省略額外的試算表識別碼儲存功能。
+
+上傳驗證同時比較請求內容及最終儲存／待寫入值：題目鍵之外的分數、配分上限、統計、可見／隱藏測資、特殊規則、本次／最高分版本及錯誤題目保留行為均需符合原有規則。同步dry run須證明未呼叫任何試算表寫入方法，正式寫入路徑以假外部邊界驗證完全相同的預計儲存值。
