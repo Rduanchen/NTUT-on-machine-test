@@ -1,3 +1,4 @@
+import type { ScoreSubmission } from '../../common/types';
 import { examLanguagesSchema, type ExamLanguages } from '../schemas/exam-languages.schema';
 import axios, { AxiosInstance } from 'axios';
 import { ramStore } from './ramStore.service';
@@ -261,14 +262,7 @@ export async function getSubmissions(): Promise<IpcResponse<any[]>> {
   }
 }
 
-export async function submitScore(payload: { 
-  score: number, 
-  puzzleResults?: any, 
-  subtaskAmount?: number, 
-  passedSubtaskAmount?: number, 
-  puzzleAmount?: number, 
-  passedPuzzleAmount?: number 
-}): Promise<IpcResponse<void>> {
+export async function submitScore(payload: ScoreSubmission): Promise<IpcResponse<void>> {
   try {
     const response = await authClient.post(`${getBaseUrl()}/submissions/score`, payload);
     return { success: true, data: response.data };

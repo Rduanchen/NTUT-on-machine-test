@@ -1,4 +1,5 @@
-import type { IpcResponse, JudgeRunResult } from '../../common/types';
+import type { IpcResponse, JudgeRunResult, ScoreSubmission, PuzzleScoreResult } from '../../common/types';
+import { isValidPuzzleId } from '../../common/puzzle-id';
 import { ErrorCode } from '../../common/errorCodes';
 import { nodeJudgerService } from './node-judger.service';
 import { ramStore } from './ramStore.service';
@@ -89,13 +90,6 @@ class JudgeManagerService {
   public async syncResultsInBackground(uploadCode: boolean): Promise<void> {
     try {
 
-      // Prevent lower-score overwrite on backend:
-      // only upload test results if the *current* score (passed subtasks) is >=
-      // the last synced score.
-      // NOTE: We don't persist a separate "last synced" snapshot today. The best
-      // available baseline is the last known public score stored in ramStore.testResults.
-      // This still prevents obvious regressions (e.g. after a rejudge/config update),
-      // and the backend has its own guard as the final authority.
       const preference = ramStore.uploadVersionPreference || 'current';
       const useHighest = preference === 'highest';
 
@@ -109,24 +103,24 @@ class JudgeManagerService {
       if (true) {
         let totalScore = 0;
         const sections = ramStore.examConfig?.sections || [];
-        const allPuzzles = sections.flatMap(s => s.puzzles) ?? ramStore.examConfig?.puzzles ?? [];
+        const ids = new Set<string>();
+        for (const puzzle of sections.flatMap(section => section.puzzles)) {
+          if (!isValidPuzzleId(puzzle.id) || ids.has(puzzle.id)) throw new Error(`Invalid or duplicate puzzle ID: ${puzzle.id}`);
+          ids.add(puzzle.id);
+        }
 
         let puzzleAmount = 0;
         let passedPuzzleAmount = 0;
         let subtaskAmount = 0;
         let passedSubtaskAmount = 0;
-        let puzzleResults: Record<string, any> = {};
+        const puzzleResults: Record<string, PuzzleScoreResult> = {};
 
         if (sections.length > 0) {
           for (const section of sections) {
             let sectionScore = 0;
             for (const puzzle of section.puzzles) {
               puzzleAmount++;
-              const puzzleIndexInAll = allPuzzles.findIndex(p => p.id === puzzle.id);
-              const fallbackKey = puzzleIndexInAll !== -1 ? String(puzzleIndexInAll) : '';
-              const puzzleId = puzzle.id && resultsSource[puzzle.id]
-                ? puzzle.id
-                : (resultsSource[fallbackKey] ? fallbackKey : (puzzle.id || ''));
+              const puzzleId = puzzle.id;
 
               const result = resultsSource[puzzleId];
               let puzzleScore = 0;
@@ -134,7 +128,7 @@ class JudgeManagerService {
               const puzzleTotalSubtasks = puzzle.subtasks ? puzzle.subtasks.length : 0;
               subtaskAmount += puzzleTotalSubtasks;
 
-              let subtasksInfo: any[] = [];
+              const subtasksInfo: PuzzleScoreResult['subtasks'] = [];
 
               if (puzzle.subtasks && puzzle.subtasks.length > 0) {
                 for (let i = 0; i < puzzle.subtasks.length; i++) {
@@ -175,8 +169,7 @@ class JudgeManagerService {
               const finalPuzzleScore = applyPuzzleRuleMultiplier(puzzleScore, srr || [], puzzle.multiplier ?? 0.5);
               sectionScore += finalPuzzleScore;
 
-              const finalIndex = puzzleIndexInAll !== -1 ? puzzleIndexInAll : 0;
-              puzzleResults[`Q${finalIndex + 1}`] = {
+              puzzleResults[puzzleId] = {
                 subtasks: subtasksInfo,
                 specialRuleResults: srr || []
               };
@@ -187,70 +180,10 @@ class JudgeManagerService {
               : sectionScore;
             totalScore += cappedSectionScore;
           }
-        } else {
-          // Flat list legacy fallback
-          const puzzles = ramStore.examConfig?.puzzles || [];
-          for (const puzzle of puzzles) {
-            puzzleAmount++;
-            const puzzleId = puzzle.id || puzzle.title;
-            const result = resultsSource[puzzleId];
-
-            let puzzleScore = 0;
-            let puzzlePassedSubtasks = 0;
-            const puzzleTotalSubtasks = puzzle.subtasks ? puzzle.subtasks.length : 0;
-            subtaskAmount += puzzleTotalSubtasks;
-
-            let subtasksInfo: any[] = [];
-
-            if (puzzle.subtasks && puzzle.subtasks.length > 0) {
-              for (let i = 0; i < puzzle.subtasks.length; i++) {
-                const subtaskConfig = puzzle.subtasks[i];
-                const subtaskResult = result?.subtasks?.[i];
-                const visibleResult = visibleResultsSource[puzzleId]?.subtasks?.[i] || [];
-
-                const visibleCount = subtaskConfig.visible ? subtaskConfig.visible.length : 0;
-
-                if (isPassedSubtask(subtaskResult)) {
-                  puzzleScore += (subtaskConfig.score || 0);
-                  puzzlePassedSubtasks += 1;
-                  passedSubtaskAmount += 1;
-                }
-
-                subtasksInfo.push({
-                  visible: visibleResult.slice(0, visibleCount).map((c: any) => ({
-                    status: c?.statusCode || 'WA',
-                    userOutput: c?.userOutput || '',
-                    expectedOutput: c?.expectingOutput || '',
-                    time: c?.time || '0'
-                  })),
-                  hidden: (subtaskResult || []).slice(visibleCount).map((c: any) => ({
-                    status: c?.statusCode || 'WA',
-                    userOutput: c?.userOutput || '',
-                    expectedOutput: c?.expectingOutput || '',
-                    time: c?.time || '0'
-                  }))
-                });
-              }
-            }
-
-            if (puzzlePassedSubtasks === puzzleTotalSubtasks && puzzleTotalSubtasks > 0) {
-              passedPuzzleAmount += 1;
-            }
-
-            const srr = srrSource[puzzleId];
-            totalScore += applyPuzzleRuleMultiplier(puzzleScore, srr || [], puzzle.multiplier ?? 0.5);
-
-            const puzzleIndex = puzzles.findIndex((p) => (p.id || p.title) === puzzleId);
-            const finalIndex = puzzleIndex !== -1 ? puzzleIndex : 0;
-            puzzleResults[`Q${finalIndex + 1}`] = {
-              subtasks: subtasksInfo,
-              specialRuleResults: srr || []
-            };
-          }
         }
 
         const score = roundFinalScore(totalScore);
-        const scorePayload = {
+        const scorePayload: ScoreSubmission = {
           score,
           puzzleResults,
           subtaskAmount,

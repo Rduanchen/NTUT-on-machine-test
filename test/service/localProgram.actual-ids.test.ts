@@ -41,7 +41,7 @@ describe('stored program identity', () => {
     const best = store.saveHighestScoreFile('loop.basic', 'py', source);
     expect(store.saveHighestScoreFile('loop.basic', 'py', best)).toBe(best);
   });
-  it.each(['', '.', '..', '../outside', 'a/b', '__proto__', 'constructor', 'prototype', 'a'.repeat(200)])('rejects unsafe ID %s before touching files', id => {
+  it.each(['', '.', '..', '../outside', 'a/b', '__proto__', 'toString', 'valueOf', 'hasOwnProperty', 'constructor', 'prototype', 'a'.repeat(200)])('rejects unsafe ID %s before touching files', id => {
     expect(() => store.addFile(id, 'py', source)).toThrow();
     expect(store.listFiles()).toEqual([]);
   });

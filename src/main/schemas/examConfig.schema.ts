@@ -1,3 +1,4 @@
+import { isValidPuzzleId } from '../../common/puzzle-id';
 import { z } from 'zod';
 
 const supportedLanguages = ['C', 'Cpp', 'Python', 'JavaScript', 'Java'] as const;
@@ -46,7 +47,7 @@ const subtaskSchema = z.object({
 });
 
 const puzzleSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().refine(isValidPuzzleId, 'Invalid puzzle ID'),
   title: z.string(),
   score: z.number().min(0).optional().default(0),
   multiplier: z.number().min(0).max(1).optional().default(0.5),
@@ -87,7 +88,7 @@ export const examConfigSchema = z.object({
   judgerSettings: judgerSettingsSchema,
   accessibleUsers: z.array(accessUserSchema),
   globalSpecialRules: z.array(specialRuleBaseSchema).optional(),
-  sections: z.array(sectionSchema).optional().default([]),
+  sections: z.array(sectionSchema).superRefine(uniquePuzzleIds).optional().default([]),
   // Legacy flat puzzles array for backwards compat (optional)
   puzzles: z.array(puzzleSchema).optional(),
 });
@@ -99,7 +100,7 @@ export const examConfigSchema = z.object({
  * the desktop accepts exactly the fields the backend accepts on upload. */
 const backendSubtaskSchema = subtaskSchema.extend({ score: z.number().min(0) });
 const backendPuzzleSchema = puzzleSchema.extend({
-  id: z.string(),
+  id: z.string().refine(isValidPuzzleId, 'Invalid puzzle ID'),
   score: z.number().min(0),
   subtasks: z.array(backendSubtaskSchema)
 });
@@ -122,7 +123,7 @@ export const backendExamConfigSchema = examConfigSchema.omit({ puzzles: true }).
     maxSystemRetries: z.number().optional().default(2)
   }),
   accessibleUsers: z.array(backendAccessUserSchema),
-  sections: z.array(backendSectionSchema),
+  sections: z.array(backendSectionSchema).superRefine(uniquePuzzleIds),
   submitGraceSeconds: z.number().min(0).optional().default(60)
 });
 
@@ -151,7 +152,7 @@ export const wrappedExamKeySchema = z.object({
 
 /** Enough to probe this machine's toolchain, and nothing about the questions. */
 const puzzleSkeletonSchema = z.object({
-  id: z.string(),
+  id: z.string().refine(isValidPuzzleId, 'Invalid puzzle ID'),
   language: z.enum(supportedLanguages),
   timeLimit: z.number().optional(),
   memoryLimit: z.number().optional()
@@ -179,14 +180,14 @@ export const examConfigMetaSchema = z.object({
     maxSystemRetries: z.number().optional()
   }),
   submitGraceSeconds: z.number().min(0).optional(),
-  sections: z.array(sectionSkeletonSchema),
+  sections: z.array(sectionSkeletonSchema).superRefine(uniquePuzzleIds),
   wrappedExamKey: wrappedExamKeySchema
 });
 
 export const examConfigSecretSchema = z.object({
   puzzles: z.array(
     z.object({
-      id: z.string(),
+      id: z.string().refine(isValidPuzzleId, 'Invalid puzzle ID'),
       title: z.string(),
       score: z.number().min(0),
       subtasks: z.array(subtaskSchema),
@@ -266,3 +267,11 @@ export function mergeExamConfig(meta: ExamConfigMeta, secret: ExamConfigSecret):
 }
 
 export type ExamConfigSchema = z.infer<typeof examConfigSchema>;
+
+function uniquePuzzleIds(sections: { puzzles: { id: string }[] }[], context: z.RefinementCtx): void {
+  const ids = new Set<string>();
+  sections.forEach((section, sectionIndex) => section.puzzles.forEach((puzzle, puzzleIndex) => {
+    if (ids.has(puzzle.id)) context.addIssue({ code: 'custom', path: [sectionIndex, 'puzzles', puzzleIndex, 'id'], message: `Duplicate puzzle ID: ${puzzle.id}` });
+    ids.add(puzzle.id);
+  }));
+}

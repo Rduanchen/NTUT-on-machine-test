@@ -19,6 +19,7 @@ describe('examConfigSchema - special rules compatibility', () => {
       sections: [],
       puzzles: [
         {
+          id: 'rules-puzzle',
           title: 'P1',
           language: 'Python',
           subtasks: [
@@ -55,6 +56,7 @@ describe('examConfigSchema - special rules compatibility', () => {
       ],
       puzzles: [
         {
+          id: 'rules-puzzle',
           title: 'P1',
           language: 'Python',
           subtasks: [
@@ -89,7 +91,7 @@ describe('examConfigSchema - special rules compatibility', () => {
     const config = buildExamConfig({
       sections: [],
       puzzles: [{
-        title: 'Python puzzle', language: 'Python', subtasks: [],
+        id: 'python-puzzle', title: 'Python puzzle', language: 'Python', subtasks: [],
         specialRules: [{
           id: 'python-if', type: 'pythonFeature', constraint: 'MUST_HAVE',
           message: 'Use if', params: { features: ['IF'] },
@@ -106,7 +108,7 @@ describe('examConfigSchema - special rules compatibility', () => {
     const config = buildExamConfig({
       sections: [],
       puzzles: [{
-        title: 'P1', language: 'Python', multiplier: 0.25, subtasks: [],
+        id: 'rules-puzzle', title: 'P1', language: 'Python', multiplier: 0.25, subtasks: [],
         specialRules: [{
           id: 'old-rule', type: 'use', constraint: 'MUST_HAVE',
           message: 'Use print', multiplier: 0.1, params: { target: 'print' },
@@ -123,7 +125,7 @@ describe('examConfigSchema - special rules compatibility', () => {
     const config = buildExamConfig({
       sections: [],
       puzzles: [{
-        title: 'P1', language: 'Python', subtasks: [],
+        id: 'rules-puzzle', title: 'P1', language: 'Python', subtasks: [],
         specialRules: [{
           id: 'bad-feature', type: 'pythonFeature', constraint: 'MUST_HAVE',
           message: 'Unsupported', params: { features: ['MAGIC'] },

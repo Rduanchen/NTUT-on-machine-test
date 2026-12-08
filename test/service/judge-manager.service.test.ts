@@ -158,7 +158,7 @@ describe('JudgeManagerService', () => {
         sections: [{
           id: 's1', maxScore: 100, puzzles: [
             { id: 'puz1', subtasks: [{ score: 100 }, {}] as any }, // hit score || 0
-            { get id() { return getCall++ === 0 ? 'a' : 'b'; }, subtasks: [] as any } // hit -1 puzzleIndexInAll
+            { id: 'empty', subtasks: [] as any }
           ]
         }]
       } as any;
@@ -206,7 +206,7 @@ describe('JudgeManagerService', () => {
     });
 
     it('should upload code if enabled and files exist', async () => {
-      ramStore.examConfig = { puzzles: [] } as any; // flat array
+      ramStore.examConfig = { sections: [] } as any; // flat array
       (submitScore as any).mockResolvedValue({ success: true });
       (localProgramStore.hasFiles as any).mockReturnValue(true);
       (localProgramStore.getStoredProgramEntries as any).mockReturnValue([
@@ -226,7 +226,7 @@ describe('JudgeManagerService', () => {
     });
 
     it('should mark pending program file if any upload fails', async () => {
-      ramStore.examConfig = { puzzles: [] } as any;
+      ramStore.examConfig = { sections: [] } as any;
       (submitScore as any).mockResolvedValue({ success: true });
       (localProgramStore.hasFiles as any).mockReturnValue(true);
       (localProgramStore.getStoredProgramEntries as any).mockReturnValue([
@@ -247,44 +247,6 @@ describe('JudgeManagerService', () => {
       expect(logger.error).toHaveBeenCalledWith('[Judger] Background sync failed:', expect.any(Error));
     });
 
-    it('should sync successfully using fallback flat puzzles list', async () => {
-      let getCall = 0;
-      ramStore.examConfig = {
-        sections: [], // cover sections.length === 0 but config exists
-        puzzles: undefined, // cover puzzles || []
-      } as any;
-      await judgeManager.syncResultsInBackground(true);
-
-      ramStore.examConfig = {
-        puzzles: [
-          { id: 'puz1', subtasks: [{ score: 100 }] as any, specialRules: [{ id: 'rule1', multiplier: 0.5 }] },
-          { title: 'puz2', subtasks: [{ score: 50 }] as any }, // test id fallback to title
-          { id: 'puz_undef', subtasks: [{} as any] }, // subtask with no score to hit || 0
-          { id: 'puz_empty', subtasks: undefined as any }, // puzzle with no subtasks to hit subtasks falsy
-          { get id() { return getCall++ === 0 ? 'a' : 'b'; }, subtasks: [{ score: 10 }] as any } // hit -1 for puzzleIndex
-        ],
-        globalSpecialRules: [{ id: 'rule1', multiplier: 0.5 }]
-      } as any;
-      ramStore.hiddenTestResults['puz1'] = { subtasks: undefined } as any; // subtaskResult || []
-      ramStore.testResults['puz1'] = { subtasks: [[null]] } as any; // hit c?.statusCode || 'WA' in puzzles fallback
-      ramStore.hiddenTestResults['puz2'] = { subtasks: [[{ statusCode: 'WA' }]] } as any;
-      ramStore.hiddenTestResults['puz_undef'] = { subtasks: [[{ statusCode: 'AC' }]] } as any;
-      ramStore.hiddenTestResults['a'] = { subtasks: [[{ statusCode: 'WA' }]] } as any;
-      
-      // hit globalSpecialRules fallback in puzzles
-      ramStore.specialRuleResults['puz1'] = [{ ruleId: 'globalRule2', passed: false }];
-      ramStore.examConfig.globalSpecialRules = [{ id: 'globalRule2', multiplier: 0.5 }];
-      
-      (submitScore as any).mockResolvedValue({ success: true });
-      (localProgramStore.hasFiles as any).mockReturnValue(false);
-
-      const markSpy = vi.spyOn(ramStore, 'markTestResultSynced');
-      await judgeManager.syncResultsInBackground(true);
-
-      expect(submitScore).toHaveBeenCalled();
-      expect(markSpy).toHaveBeenCalled();
-    });
-
     it('should calculate section score without maxScore cap', async () => {
       ramStore.examConfig = {
         sections: [{
@@ -293,7 +255,7 @@ describe('JudgeManagerService', () => {
           ]
         }, {
           id: 's2', maxScore: -10, puzzles: [ // negative maxScore
-            { id: 'puz1', subtasks: [{ score: 100 }] as any }
+            { id: 'puz2', subtasks: [{ score: 100 }] as any }
           ]
         }]
       } as any;

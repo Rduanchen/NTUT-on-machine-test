@@ -2,6 +2,7 @@
 export function isValidPuzzleId(value: unknown): value is string {
   return typeof value === 'string'
     && /^[\p{L}\p{N}._-]+$/u.test(value)
-    && !['.', '..', '__proto__', 'constructor', 'prototype'].includes(value)
+    && !['.', '..', 'prototype'].includes(value)
+    && !Object.hasOwn(Object.prototype, value)
     && new TextEncoder().encode(value).length <= 80;
 }

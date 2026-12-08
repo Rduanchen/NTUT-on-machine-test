@@ -1,3 +1,4 @@
+import type { ScoreSubmission } from '../../common/types';
 import { configService } from './config.service';
 import { environmentCheckService } from './environment-check.service';
 import { ramStore } from './ramStore.service';
@@ -23,7 +24,7 @@ export interface PendingSubmission {
 
 /** The scoreboard, waiting to be sent. Only the latest matters. */
 export interface PendingScore {
-  payload: Record<string, unknown>;
+  payload: ScoreSubmission;
   queuedAt: number;
 }
 import { getMainWindow } from '../system/windowManager';
@@ -217,7 +218,7 @@ class ConnectionService {
   }
 
   /** Keep the scoreboard until it lands. Only the latest is worth sending. */
-  public queueScore(payload: Record<string, unknown>): void {
+  public queueScore(payload: ScoreSubmission): void {
     this.pendingScore = { payload, queuedAt: Date.now() };
   }
 
@@ -279,7 +280,7 @@ class ConnectionService {
 
     if (this.pendingScore) {
       try {
-        const res = await submitScore(this.pendingScore.payload as any);
+        const res = await submitScore(this.pendingScore.payload);
         if (res.success) {
           ramStore.markTestResultSynced();
           this.pendingScore = null;
