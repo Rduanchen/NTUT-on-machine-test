@@ -56,7 +56,7 @@
 
 只在讀取結果的記憶體副本中將 A1 視為「學號」，使用同一個實際 CLI 流程完成 dry run：狀態 0、預計更新 1109 格、1 筆學生不在目標名冊的警告。另以寫入攔截確認 `Worksheet.batch_update` 呼叫次數為 0，並重新讀取 A1 確認仍為 `zaaaa`。
 
-每次啟動的後端均在 finally 中結束，3000／3001 已無監聽程序。測試快照已刪除，正式資料庫、Google 試算表及 Google Drive 保持原狀。原表恢復學號標頭後，仍須再執行一次未覆寫表頭的 dry run。
+每次啟動的後端均在 finally 中結束，3000／3001 已無監聽程序。測試快照已刪除，正式資料庫、Google 試算表及 Google Drive 保持原狀。使用者修正表頭後，已再次暫時啟動快照後端，直接對原表執行未覆寫表頭的 dry run：狀態 0、1109 格預計變更、1 筆學生不在名冊的警告、零次試算表寫入。後端已關閉，原資料庫雜湊不變。
 
 線上驗證同時補出兩項檢查修正：版面驗證只比較學號後、第一個總分前的實際寫入範圍，範圍內未知欄位仍拒絕；缺學號的明確錯誤先於通用版面錯誤。三個新增重現案例、完整 260 項測試及 100% 覆蓋率均通過，並經獨立審查後提交 `b3ffa3c`。
 
@@ -92,7 +92,7 @@ uv --directory "../ntut-exam-score-gsheet-syncer" run python -m coverage json -o
 uv --directory "../ntut-exam-score-gsheet-syncer" run python scripts/check_coverage.py coverage.json
 ```
 
-後端啟動且原表 A1 恢復為「學號」後，從同步程式專案根目錄重跑線上預覽。
+從同步程式專案根目錄重跑線上預覽，先確認後端已啟動。
 
 PowerShell：
 
