@@ -173,7 +173,7 @@ class NodeJudgerService {
         ramStore.setHighestSpecialRuleResults(puzzleId, specialRuleResults);
         
         // Save the highest score code file
-        localProgramStore.saveHighestScoreFile(puzzleId, extension, codeFilePath);
+        localProgramStore.saveHighestScoreFile(puzzleId, extension, storedPath);
       }
     } catch (err) {
       console.error('Failed to calculate and update highest score:', err);

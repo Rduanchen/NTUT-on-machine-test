@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { environmentCheckService } from '../../src/main/services/environment-check.service';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ipcMain, app } from 'electron';
@@ -349,7 +350,7 @@ describe('auth.ipc', () => {
       expect((await invoke('auth:login')).success).toBe(true);
       expect(fs.mkdtempSync).toHaveBeenCalledWith(expect.stringContaining('ntut-recovery-'));
       expect(fs.writeFileSync).toHaveBeenCalledWith(
-        '/tmp/ntut-exam-test/submission.py', 'print(1)', { flag: 'wx', mode: 0o600 }
+        path.join('/tmp/ntut-exam-test', 'submission.py'), 'print(1)', { flag: 'wx', mode: 0o600 }
       );
       expect(fs.rmSync).toHaveBeenCalledWith('/tmp/ntut-exam-test', { recursive: true, force: true });
     });

@@ -1,12 +1,11 @@
-import { fork, type ChildProcess } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
+import { createServer, type Server } from 'node:http';
+import { createDecipheriv } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ipcMain } from 'electron';
 import { ramStore } from '../../src/main/services/ramStore.service';
 import { configService } from '../../src/main/services/config.service';
 import { registerAuthIpc } from '../../src/main/ipc/auth.ipc';
-import { buildExamConfig } from '../../../host/backend/test/fixtures/exam-config.fixture';
+import delivery from '../fixtures/paper-delivery.fixture.json';
 vi.mock('systeminformation', () => ({
   baseboard: vi.fn().mockResolvedValue({ serial: 'paired-device' })
 }));
@@ -29,52 +28,46 @@ vi.mock('../../src/main/services/judge-manager.service', () => ({
 vi.mock('../../src/main/services/node-judger.service', () => ({
   getExtensionForLanguage: () => '.c'
 }));
-const require = createRequire(import.meta.url);
-let child: ChildProcess | undefined;
-afterEach(() => {
-  child?.kill();
-  child = undefined;
+let server: Server | undefined;
+let requests: { method: string | undefined; url: string | undefined; body: string }[] = [];
+
+async function stopServer(): Promise<void> {
+  if (!server) return;
+  const running = server;
+  server = undefined;
+  running.closeAllConnections();
+  await new Promise<void>((resolve, reject) => running.close(error => error ? reject(error) : resolve()));
+}
+
+afterEach(async () => {
+  await stopServer();
   ramStore.clear();
 });
 
-async function startHost(): Promise<number> {
-  const env = {
-    ...process.env,
-    DB_STORAGE: ':memory:',
-    NODE_ENV: 'test',
-    ADMIN_TOKEN: 'paired-test-only',
-    TS_NODE_FILES: 'true',
-    TS_NODE_PROJECT: 'tsconfig.test.json'
-  };
-  delete env.LOAD_TEST_MODE;
-  child = fork(
-    resolve(__dirname, '../../../host/backend/test/helpers/paper-delivery-server.ts'),
-    [],
-    {
-      cwd: resolve(__dirname, '../../../host/backend'),
-      env,
-      execArgv: ['-r', require.resolve('../../../host/backend/node_modules/ts-node/register')],
-      stdio: ['ignore', 'pipe', 'pipe', 'ipc']
-    }
-  );
-  return new Promise((resolvePort, reject) => {
-    child!.once('error', reject);
-    child!.once('exit', (code) => reject(new Error(`Isolated host exited before ready: ${code}`)));
-    child!.on('message', (message: unknown) => {
-      if (
-        message &&
-        typeof message === 'object' &&
-        'port' in message &&
-        typeof message.port === 'number'
-      )
-        resolvePort(message.port);
+/** A wire-contract fixture server; backend behavior is tested in its own repository. */
+async function startServer(): Promise<number> {
+  requests = [];
+  server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on('data', chunk => chunks.push(Buffer.from(chunk)));
+    request.on('end', () => {
+      requests.push({ method: request.method, url: request.url, body: Buffer.concat(chunks).toString('utf8') });
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify(delivery.response));
     });
   });
+  await new Promise<void>((resolve, reject) => {
+    server!.once('error', reject);
+    server!.listen(0, '127.0.0.1', () => resolve());
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Fixture server has no TCP port');
+  return address.port;
 }
 
-describe('paired host → desktop paper delivery', () => {
+describe('registered-device HTTP paper delivery', () => {
   it('delivers without a student session, then logs in and opens the paper with the network gone', async () => {
-    const port = await startHost();
+    const port = await startServer();
     ramStore.clear();
     ramStore.backendUrl = `http://127.0.0.1:${port}`;
     ramStore.cryptoState = { aesKeyHex: 'ab'.repeat(32), userSessionID: '' };
@@ -84,11 +77,21 @@ describe('paired host → desktop paper delivery', () => {
     expect(ramStore.examConfig).toBeNull();
     expect(ramStore.isStudentVerified).toBe(false);
     expect(ramStore.paperPreparation.status).toBe('READY');
-    const stopped = new Promise<void>((r) => child!.once('exit', () => r()));
-    child!.send('stop');
-    await stopped;
+    expect(ramStore.examConfigMeta).toEqual(delivery.payload.meta);
+    expect(ramStore.examConfigCipher).toEqual(delivery.payload.cipher);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ method: 'POST', url: '/user/exam/config' });
+    const envelope = JSON.parse(requests[0].body);
+    expect(envelope.device_uuid).toBe('paired-device');
+    const decipher = createDecipheriv('aes-256-gcm', Buffer.from('ab'.repeat(32), 'hex'), Buffer.from(envelope.iv, 'base64'));
+    decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+    const requestBody = JSON.parse(Buffer.concat([
+      decipher.update(Buffer.from(envelope.ciphertext, 'base64')), decipher.final()
+    ]).toString('utf8'));
+    expect(requestBody).toEqual({ timestamp: expect.any(Number), nonce: expect.any(String), session_token: '' });
+    await stopServer();
     registerAuthIpc();
-    // The host process is stopped, so the production login API must use its network-error fallback.
+    // The HTTP fixture server is stopped, so the production login API must use its network-error fallback.
     const invoke = (
       ipcMain as unknown as {
         _invokeHandler: (
@@ -99,7 +102,7 @@ describe('paired host → desktop paper delivery', () => {
       }
     )._invokeHandler;
     expect((await invoke('auth:login', {}, 'not-in-the-roster')).success).toBe(false);
-    const expected = buildExamConfig();
+    const expected = delivery.config;
     expect((await invoke('auth:login', {}, expected.accessibleUsers[0].id)).success).toBe(true);
     expect(ramStore.pendingLoginSync).toBe(true);
     expect((await configService.startWithPassword('wrong-password')).success).toBe(false);

@@ -23,7 +23,8 @@ vi.mock('../../src/main/services/ramStore.service', () => {
         ramStore: {
             testResults: {},
             hiddenTestResults: {},
-            examConfig: null, // no sections to count
+            examConfig: null,
+            specialRuleResults: {},
             studentInfo: { id: 's123', name: 'n' },
             markTestResultSynced: vi.fn(),
             setTestResult: vi.fn((puzzleId: string, result: any) => {
@@ -90,6 +91,9 @@ import * as apiService from '../../src/main/services/api.service';
 describe('judgeManager upload gating', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        ramStore.examConfig = { sections: [{ id: 's', maxScore: 100, puzzles: [
+            { id: '0', subtasks: [{ score: 1, visible: [], hidden: [] }, { score: 1, visible: [], hidden: [] }] }
+        ] }] } as any;
         (ramStore.testResults as any) = {};
         (ramStore.hiddenTestResults as any) = {};
 

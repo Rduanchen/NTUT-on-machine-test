@@ -82,7 +82,7 @@ export type ExamState =
 export type SupportedLanguage = 'C' | 'Cpp' | 'Python' | 'JavaScript' | 'Java';
 
 export interface Puzzle {
-  id?: string;
+  id: string;
   title: string;
   score?: number;
   multiplier?: number;
@@ -345,7 +345,7 @@ export interface IpcResponse<T = unknown> {
 
 export interface PuzzleInfo {
   /**
-   * Derived from puzzle index. Stored as string because it is used as
+   * Taken from the configured puzzle ID. Stored as string because it is used as
    * a key for result maps on both main and renderer.
    */
   id: string;
@@ -366,4 +366,24 @@ export interface QueuedRequest {
   id: string;
   payload: unknown;
   timestamp: number;
+}
+
+/** Wire results use the exact configured puzzle ID as each object key. */
+export interface ScoreTestCase {
+  status: string;
+  userOutput: string;
+  expectedOutput: string;
+  time: string;
+}
+export interface PuzzleScoreResult {
+  subtasks: { visible: ScoreTestCase[]; hidden: ScoreTestCase[] }[];
+  specialRuleResults: SpecialRuleResultRecord[];
+}
+export interface ScoreSubmission {
+  score: number;
+  puzzleResults?: Record<string, PuzzleScoreResult>;
+  subtaskAmount?: number;
+  passedSubtaskAmount?: number;
+  puzzleAmount?: number;
+  passedPuzzleAmount?: number;
 }

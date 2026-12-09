@@ -200,7 +200,7 @@ describe('NodeJudgerService', () => {
     });
 
     const r1 = await nodeJudgerService.judge('puz1', '/mock/path.py');
-    expect(localProgramStore.saveHighestScoreFile).toHaveBeenCalledWith('puz1', 'py', '/mock/path.py');
+    expect(localProgramStore.saveHighestScoreFile).toHaveBeenCalledWith('puz1', 'py', '/mock/path/to/code.js');
 
     // 2nd run: WA
     (localProgramStore.saveHighestScoreFile as any).mockClear();

@@ -324,6 +324,7 @@ describe('Connection Service', () => {
 
       it('skips flush if offline mode', async () => {
         mocks.mockRamStoreState.isOfflineMode = true;
+        await (connectionService as any).flushLogQueue();
         triggerConnected();
         await new Promise(r => setTimeout(r, 0));
         expect(mocks.mockGetAndClearLogQueue).not.toHaveBeenCalled();
@@ -425,6 +426,24 @@ describe('Connection Service', () => {
 
         expect(mocks.mockSubmitCode).toHaveBeenCalledTimes(1);
         expect(mocks.mockSubmitCode).toHaveBeenCalledWith('v3', 'Q1', 'Python');
+      });
+
+      it('retains exact ID payload across failed and thrown score retries', async () => {
+        const payload = { score: 42, puzzleResults: { Q999: { subtasks: [], specialRuleResults: [] }, 'loop.basic': { subtasks: [], specialRuleResults: [] } }, passedPuzzleAmount: 1 };
+        connectionService.queueScore(payload);
+        mocks.mockSubmitScore.mockResolvedValueOnce({ success: false });
+        await (connectionService as any).flushPendingWork();
+        expect(connectionService.getPendingCounts().score).toBe(true);
+        mocks.mockSubmitScore.mockRejectedValueOnce(new Error('offline'));
+        await (connectionService as any).flushPendingWork();
+        expect(connectionService.getPendingCounts().score).toBe(true);
+        await (connectionService as any).flushPendingWork();
+        expect(mocks.mockSubmitScore.mock.calls.map(call => call[0])).toEqual([payload, payload, payload]);
+        expect(connectionService.getPendingCounts().score).toBe(false);
+        connectionService.queueScore(payload); connectionService.clearQueuedScore();
+        connectionService.queueSubmission({ puzzleId: 'loop.basic', codeContent: 'answer', language: 'Python' });
+        connectionService.clearQueuedSubmission('loop.basic');
+        expect(connectionService.getPendingCounts()).toEqual({ score: false, submissions: 0 });
       });
 
       it('keeps only the latest score', async () => {
