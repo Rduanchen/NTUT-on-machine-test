@@ -206,7 +206,6 @@ describe('JudgeManagerService', () => {
     });
 
     it('should upload code if enabled and files exist', async () => {
-      ramStore.examConfig = { sections: [] } as any; // flat array
       (submitScore as any).mockResolvedValue({ success: true });
       (localProgramStore.hasFiles as any).mockReturnValue(true);
       (localProgramStore.getStoredProgramEntries as any).mockReturnValue([
@@ -226,7 +225,6 @@ describe('JudgeManagerService', () => {
     });
 
     it('should mark pending program file if any upload fails', async () => {
-      ramStore.examConfig = { sections: [] } as any;
       (submitScore as any).mockResolvedValue({ success: true });
       (localProgramStore.hasFiles as any).mockReturnValue(true);
       (localProgramStore.getStoredProgramEntries as any).mockReturnValue([

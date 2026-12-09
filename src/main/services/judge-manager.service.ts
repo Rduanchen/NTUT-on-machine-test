@@ -90,6 +90,8 @@ class JudgeManagerService {
   public async syncResultsInBackground(uploadCode: boolean): Promise<void> {
     try {
 
+      const sections = ramStore.examConfig?.sections;
+      if (!sections?.length) throw new Error('A section-based exam configuration is required before uploading results');
       const preference = ramStore.uploadVersionPreference || 'current';
       const useHighest = preference === 'highest';
 
@@ -100,108 +102,103 @@ class JudgeManagerService {
       // Always allow upload since this can be triggered manually from finished page
       // with a specific preference, we just use the selected source.
 
-      if (true) {
-        let totalScore = 0;
-        const sections = ramStore.examConfig?.sections || [];
-        const ids = new Set<string>();
-        for (const puzzle of sections.flatMap(section => section.puzzles)) {
-          if (!isValidPuzzleId(puzzle.id) || ids.has(puzzle.id)) throw new Error(`Invalid or duplicate puzzle ID: ${puzzle.id}`);
-          ids.add(puzzle.id);
-        }
+      let totalScore = 0;
+      const ids = new Set<string>();
+      for (const puzzle of sections.flatMap(section => section.puzzles)) {
+        if (!isValidPuzzleId(puzzle.id) || ids.has(puzzle.id)) throw new Error(`Invalid or duplicate puzzle ID: ${puzzle.id}`);
+        ids.add(puzzle.id);
+      }
 
-        let puzzleAmount = 0;
-        let passedPuzzleAmount = 0;
-        let subtaskAmount = 0;
-        let passedSubtaskAmount = 0;
-        const puzzleResults: Record<string, PuzzleScoreResult> = {};
+      let puzzleAmount = 0;
+      let passedPuzzleAmount = 0;
+      let subtaskAmount = 0;
+      let passedSubtaskAmount = 0;
+      const puzzleResults: Record<string, PuzzleScoreResult> = {};
 
-        if (sections.length > 0) {
-          for (const section of sections) {
-            let sectionScore = 0;
-            for (const puzzle of section.puzzles) {
-              puzzleAmount++;
-              const puzzleId = puzzle.id;
+      for (const section of sections) {
+        let sectionScore = 0;
+        for (const puzzle of section.puzzles) {
+          puzzleAmount++;
+          const puzzleId = puzzle.id;
 
-              const result = resultsSource[puzzleId];
-              let puzzleScore = 0;
-              let puzzlePassedSubtasks = 0;
-              const puzzleTotalSubtasks = puzzle.subtasks ? puzzle.subtasks.length : 0;
-              subtaskAmount += puzzleTotalSubtasks;
+          const result = resultsSource[puzzleId];
+          let puzzleScore = 0;
+          let puzzlePassedSubtasks = 0;
+          const puzzleTotalSubtasks = puzzle.subtasks ? puzzle.subtasks.length : 0;
+          subtaskAmount += puzzleTotalSubtasks;
 
-              const subtasksInfo: PuzzleScoreResult['subtasks'] = [];
+          const subtasksInfo: PuzzleScoreResult['subtasks'] = [];
 
-              if (puzzle.subtasks && puzzle.subtasks.length > 0) {
-                for (let i = 0; i < puzzle.subtasks.length; i++) {
-                  const subtaskConfig = puzzle.subtasks[i];
-                  const subtaskResult = result?.subtasks?.[i];
-                  const visibleResult = visibleResultsSource[puzzleId]?.subtasks?.[i] || [];
+          if (puzzle.subtasks && puzzle.subtasks.length > 0) {
+            for (let i = 0; i < puzzle.subtasks.length; i++) {
+              const subtaskConfig = puzzle.subtasks[i];
+              const subtaskResult = result?.subtasks?.[i];
+              const visibleResult = visibleResultsSource[puzzleId]?.subtasks?.[i] || [];
 
-                  const visibleCount = subtaskConfig.visible ? subtaskConfig.visible.length : 0;
+              const visibleCount = subtaskConfig.visible ? subtaskConfig.visible.length : 0;
 
-                  if (isPassedSubtask(subtaskResult)) {
-                    puzzleScore += (subtaskConfig.score || 0);
-                    puzzlePassedSubtasks += 1;
-                    passedSubtaskAmount += 1;
-                  }
-
-                  subtasksInfo.push({
-                    visible: visibleResult.slice(0, visibleCount).map((c: any) => ({
-                      status: c?.statusCode || 'WA',
-                      userOutput: c?.userOutput || '',
-                      expectedOutput: c?.expectingOutput || '',
-                      time: c?.time || '0'
-                    })),
-                    hidden: (subtaskResult || []).slice(visibleCount).map((c: any) => ({
-                      status: c?.statusCode || 'WA',
-                      userOutput: c?.userOutput || '',
-                      expectedOutput: c?.expectingOutput || '',
-                      time: c?.time || '0'
-                    }))
-                  });
-                }
+              if (isPassedSubtask(subtaskResult)) {
+                puzzleScore += (subtaskConfig.score || 0);
+                puzzlePassedSubtasks += 1;
+                passedSubtaskAmount += 1;
               }
 
-              if (puzzlePassedSubtasks === puzzleTotalSubtasks && puzzleTotalSubtasks > 0) {
-                passedPuzzleAmount += 1;
-              }
-
-              const srr = srrSource[puzzleId];
-              const finalPuzzleScore = applyPuzzleRuleMultiplier(puzzleScore, srr || [], puzzle.multiplier ?? 0.5);
-              sectionScore += finalPuzzleScore;
-
-              puzzleResults[puzzleId] = {
-                subtasks: subtasksInfo,
-                specialRuleResults: srr || []
-              };
+              subtasksInfo.push({
+                visible: visibleResult.slice(0, visibleCount).map((c: any) => ({
+                  status: c?.statusCode || 'WA',
+                  userOutput: c?.userOutput || '',
+                  expectedOutput: c?.expectingOutput || '',
+                  time: c?.time || '0'
+                })),
+                hidden: (subtaskResult || []).slice(visibleCount).map((c: any) => ({
+                  status: c?.statusCode || 'WA',
+                  userOutput: c?.userOutput || '',
+                  expectedOutput: c?.expectingOutput || '',
+                  time: c?.time || '0'
+                }))
+              });
             }
-
-            const cappedSectionScore = (section.maxScore !== undefined && section.maxScore !== null && section.maxScore >= 0)
-              ? Math.min(sectionScore, section.maxScore)
-              : sectionScore;
-            totalScore += cappedSectionScore;
           }
+
+          if (puzzlePassedSubtasks === puzzleTotalSubtasks && puzzleTotalSubtasks > 0) {
+            passedPuzzleAmount += 1;
+          }
+
+          const srr = srrSource[puzzleId];
+          const finalPuzzleScore = applyPuzzleRuleMultiplier(puzzleScore, srr || [], puzzle.multiplier ?? 0.5);
+          sectionScore += finalPuzzleScore;
+
+          puzzleResults[puzzleId] = {
+            subtasks: subtasksInfo,
+            specialRuleResults: srr || []
+          };
         }
 
-        const score = roundFinalScore(totalScore);
-        const scorePayload: ScoreSubmission = {
-          score,
-          puzzleResults,
-          subtaskAmount,
-          passedSubtaskAmount,
-          puzzleAmount,
-          passedPuzzleAmount
-        };
+        const cappedSectionScore = (section.maxScore !== undefined && section.maxScore !== null && section.maxScore >= 0)
+          ? Math.min(sectionScore, section.maxScore)
+          : sectionScore;
+        totalScore += cappedSectionScore;
+      }
 
-        const response = await submitScore(scorePayload);
-        if (response.success) {
-          ramStore.markTestResultSynced();
-          connectionService.clearQueuedScore();
-          logServerEvent('UPLOAD_SCORE', '成績上傳成功', { score });
-        } else {
-          /* Kept, not just noted. A student who answers during an outage and
-           * never runs another judge would otherwise lose that work entirely. */
-          connectionService.queueScore(scorePayload);
-        }
+      const score = roundFinalScore(totalScore);
+      const scorePayload: ScoreSubmission = {
+        score,
+        puzzleResults,
+        subtaskAmount,
+        passedSubtaskAmount,
+        puzzleAmount,
+        passedPuzzleAmount
+      };
+
+      const response = await submitScore(scorePayload);
+      if (response.success) {
+        ramStore.markTestResultSynced();
+        connectionService.clearQueuedScore();
+        logServerEvent('UPLOAD_SCORE', '成績上傳成功', { score });
+      } else {
+        /* Kept, not just noted. A student who answers during an outage and
+         * never runs another judge would otherwise lose that work entirely. */
+        connectionService.queueScore(scorePayload);
       }
 
       if (uploadCode && localProgramStore.hasFiles()) {

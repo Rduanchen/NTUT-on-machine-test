@@ -74,6 +74,13 @@ describe('actual ID score uploads', () => {
     await judgeManager.syncResultsInBackground(false);
     expect(vi.mocked(submitScore).mock.calls[0][0].puzzleResults!.Q2.subtasks).toEqual([]);
   });
+  it.each([null, { sections: [] }, { puzzles: [{ id: 'old-flat' }] }])('refuses score and code uploads without a section-based exam', async config => {
+    ramStore.examConfig = config as any;
+    await judgeManager.syncResultsInBackground(true);
+    expect(submitScore).not.toHaveBeenCalled(); expect(submitCode).not.toHaveBeenCalled();
+    expect(connectionService.queueScore).not.toHaveBeenCalled();
+    expect(ramStore.hiddenTestResults.Q2).toBeDefined();
+  });
   it('retains exact complete payload on upload failure', async () => {
     vi.mocked(submitScore).mockResolvedValue({ success: false });
     await judgeManager.syncResultsInBackground(false);
