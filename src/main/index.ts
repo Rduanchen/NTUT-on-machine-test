@@ -11,6 +11,7 @@ import { localProgramStore } from './services/localProgram.service';
 import { ramStore } from './services/ramStore.service';
 import { messageSyncService } from './services/message-sync.service';
 import { environmentCheckService } from './services/environment-check.service';
+import { examMonitoringService } from './services/exam-monitoring.service';
 
 clearLogOnStartup();
 setupLogger();
@@ -91,6 +92,7 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
   }
   setMainWindow(mainWindow);
+  examMonitoringService.start();
 }
 
 app.whenReady().then(async () => {
@@ -121,6 +123,7 @@ app.on('window-all-closed', () => {
   connectionService.stop();
   messageSyncService.stop();
   environmentCheckService.stop();
+  examMonitoringService.stop();
   localProgramStore.deleteTempDir();
   ramStore.clear();
   if (process.platform !== 'darwin') {
