@@ -1,3 +1,4 @@
+import contract from '../fixtures/actual-question-ids.fixture.json';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { judgeManager } from '../../src/main/services/judge-manager.service';
 import { ramStore } from '../../src/main/services/ramStore.service';
@@ -41,6 +42,17 @@ beforeEach(() => {
   vi.mocked(localProgramStore.hasFiles).mockReturnValue(false);
 });
 describe('actual ID score uploads', () => {
+  it('produces the shared backend and spreadsheet contract without changing score semantics', async () => {
+    ramStore.clear(); ramStore.examConfig = contract.config as any;
+    for (const [id, result] of Object.entries(contract.submission.puzzleResults)) {
+      const convert = (test: { status: string; userOutput: string; expectedOutput: string; time: string }) => ({ statusCode: test.status, userOutput: test.userOutput, expectingOutput: test.expectedOutput, time: test.time });
+      ramStore.testResults[id] = { subtasks: result.subtasks.map(s => s.visible.map(convert)) } as any;
+      ramStore.hiddenTestResults[id] = { subtasks: result.subtasks.map(s => [...s.visible, ...s.hidden].map(convert)) } as any;
+      ramStore.specialRuleResults[id] = result.specialRuleResults;
+    }
+    await judgeManager.syncResultsInBackground(false);
+    expect(submitScore).toHaveBeenCalledWith(contract.submission);
+  });
   it.each(['current', 'highest'] as const)('preserves all score semantics for %s', async preference => {
     ramStore.uploadVersionPreference = preference;
     await judgeManager.syncResultsInBackground(false);
