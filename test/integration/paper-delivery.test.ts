@@ -6,7 +6,7 @@ import { ipcMain } from 'electron';
 import { ramStore } from '../../src/main/services/ramStore.service';
 import { configService } from '../../src/main/services/config.service';
 import { registerAuthIpc } from '../../src/main/ipc/auth.ipc';
-import { buildExamConfig } from '../../../host/backend/test/fixtures/exam-config.fixture';
+import { buildExamConfig } from '../../../ntut-exam-v2/backend/test/fixtures/exam-config.fixture';
 vi.mock('systeminformation', () => ({
   baseboard: vi.fn().mockResolvedValue({ serial: 'paired-device' })
 }));
@@ -48,12 +48,12 @@ async function startHost(): Promise<number> {
   };
   delete env.LOAD_TEST_MODE;
   child = fork(
-    resolve(__dirname, '../../../host/backend/test/helpers/paper-delivery-server.ts'),
+    resolve(__dirname, '../../../ntut-exam-v2/backend/test/helpers/paper-delivery-server.ts'),
     [],
     {
-      cwd: resolve(__dirname, '../../../host/backend'),
+      cwd: resolve(__dirname, '../../../ntut-exam-v2/backend'),
       env,
-      execArgv: ['-r', require.resolve('../../../host/backend/node_modules/ts-node/register')],
+      execArgv: ['-r', require.resolve('../../../ntut-exam-v2/backend/node_modules/ts-node/register')],
       stdio: ['ignore', 'pipe', 'pipe', 'ipc']
     }
   );

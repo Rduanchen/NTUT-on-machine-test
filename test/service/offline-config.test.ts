@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { examConfigSchema as backendSchema } from '../../../host/backend/src/schemas/config.schema';
+import { examConfigSchema as backendSchema } from '../../../ntut-exam-v2/backend/src/schemas/config.schema';
 import {
   backendExamConfigSchema,
   examConfigPayloadSchema,
