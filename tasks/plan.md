@@ -1,6 +1,6 @@
 # 題目識別碼統一：完整修改規劃
 
-狀態：實作及自動化測試已完成，實際線上與考場驗收待執行，詳見 [驗證紀錄](actual-question-id-verification.md)。採各端同步更新，正式環境使用同一組配對版本。
+狀態：實作及自動化測試已完成，線上讀取已驗證，原表缺學號標頭，考場驗收待執行，詳見 [驗證紀錄](actual-question-id-verification.md)。採各端同步更新，正式環境使用同一組配對版本。
 
 ## 1. 目標與範圍
 
@@ -227,3 +227,6 @@ uv --directory "../ntut-exam-score-gsheet-syncer" run python scripts/check_cover
 
 
 補測提交 `test: cover transient database backup lock retries`：完整後端覆蓋率檢查發現既有 SQLite 暫時鎖定重試有兩行未覆蓋，補 SQLITE_BUSY／SQLITE_LOCKED 各一個可重現的案例，保持正式程式與覆蓋率門檻，並驗證重試後快照內容與來源資料庫仍可寫。
+
+
+線上驗證補充提交 `fix: validate only writable score columns`：將版面比較限制為實際寫入範圍，保留範圍內所有欄位的嚴格檢查，並先回報缺少學號標頭。三項測試先重現再修正，通過完整測試與審查後提交。實際工作表 A1 被改為 `zaaaa`，本次只在記憶體中修正作唯讀驗證，原表留待確認後處理。
