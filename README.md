@@ -25,3 +25,10 @@ Python is not bundled with the application and is not required to package the ap
 To judge Python submissions, install Python on each exam computer and ensure
 `python` (Windows) or `python3` (macOS/Linux) is available on PATH.
 Other languages also require their corresponding compilers or runtimes on PATH.
+
+
+## Question identifiers
+
+Score results and source-code submissions use the exact `puzzles.id` from the exam configuration. Display numbering follows configuration order. Deploy the student application, backend, teaching-assistant interface and spreadsheet synchronizer together.
+
+See [implementation and verification](tasks/actual-question-id-verification.md) for the paired commits, tests and deployment checks.
