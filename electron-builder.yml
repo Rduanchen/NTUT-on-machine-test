@@ -5,6 +5,10 @@ directories:
   buildResources: build
 
 files:
+  - 'out/**/*'
+  - 'resources/**/*'
+  - 'package.json'
+  - '!**/*.log'
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
