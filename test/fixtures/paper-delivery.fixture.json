@@ -1,0 +1,260 @@
+{
+  "config": {
+    "testTitle": "北科大計算機程式設計期中考",
+    "description": "the test will be start at 18:00 and end at 20:00",
+    "judgerSettings": {
+      "timeLimit": 10000,
+      "memoryLimit": 10240,
+      "compareMode": "loose",
+      "compileTimeout": 30000,
+      "compileMemoryLimit": -1,
+      "maxConcurrentJobs": 4,
+      "maxSystemRetries": 2
+    },
+    "environmentVariables": {
+      "startPassword": "exam-start-password"
+    },
+    "accessibleUsers": [
+      {
+        "id": "0",
+        "name": "TA"
+      },
+      {
+        "id": "114590001",
+        "name": "王小明"
+      },
+      {
+        "id": "114590034",
+        "name": "李小華"
+      },
+      {
+        "id": "114590056",
+        "name": "張大同"
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "Section 1",
+        "maxScore": 100,
+        "puzzles": [
+          {
+            "id": "p1",
+            "title": "Sum Two Numbers",
+            "score": 40,
+            "multiplier": 0.5,
+            "language": "Python",
+            "subtasks": [
+              {
+                "title": "Group1",
+                "score": 20,
+                "visible": [
+                  {
+                    "input": "2\n3\n",
+                    "output": "5"
+                  }
+                ],
+                "hidden": [
+                  {
+                    "input": "1\n2\n",
+                    "output": "3"
+                  }
+                ]
+              },
+              {
+                "title": "Group2",
+                "score": 20,
+                "visible": [
+                  {
+                    "input": "10\n20\n",
+                    "output": "30"
+                  }
+                ],
+                "hidden": [
+                  {
+                    "input": "100\n200\n",
+                    "output": "300"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "p2",
+            "title": "Multiply Two Numbers",
+            "score": 30,
+            "multiplier": 0.5,
+            "language": "C",
+            "subtasks": [
+              {
+                "title": "Group1",
+                "score": 15,
+                "visible": [
+                  {
+                    "input": "2\n3\n",
+                    "output": "6"
+                  },
+                  {
+                    "input": "1\n4\n",
+                    "output": "4"
+                  }
+                ],
+                "hidden": [
+                  {
+                    "input": "4\n5\n",
+                    "output": "20"
+                  },
+                  {
+                    "input": "6\n7\n",
+                    "output": "42"
+                  }
+                ]
+              },
+              {
+                "title": "Group2",
+                "score": 15,
+                "visible": [
+                  {
+                    "input": "10\n20\n",
+                    "output": "200"
+                  },
+                  {
+                    "input": "3\n5\n",
+                    "output": "15"
+                  }
+                ],
+                "hidden": [
+                  {
+                    "input": "7\n8\n",
+                    "output": "56"
+                  },
+                  {
+                    "input": "9\n9\n",
+                    "output": "81"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "p3",
+            "title": "Find Maximum Number",
+            "score": 30,
+            "multiplier": 0.5,
+            "language": "Python",
+            "timeLimit": 2000,
+            "memoryLimit": 2048,
+            "subtasks": [
+              {
+                "title": "Group1",
+                "score": 15,
+                "visible": [
+                  {
+                    "input": "3\n1 2 3\n",
+                    "output": "3"
+                  }
+                ],
+                "hidden": [
+                  {
+                    "input": "5\n5 4 3 2 1\n",
+                    "output": "5"
+                  }
+                ]
+              },
+              {
+                "title": "Group2",
+                "score": 15,
+                "visible": [
+                  {
+                    "input": "4\n10 20 30 40\n",
+                    "output": "40"
+                  }
+                ],
+                "hidden": [
+                  {
+                    "input": "6\n-1 -2 -3 -4 -5 -6\n",
+                    "output": "-1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "submitGraceSeconds": 60
+  },
+  "payload": {
+    "meta": {
+      "testTitle": "北科大計算機程式設計期中考",
+      "description": "the test will be start at 18:00 and end at 20:00",
+      "accessibleUsers": [
+        {
+          "id": "0",
+          "name": "TA"
+        },
+        {
+          "id": "114590001",
+          "name": "王小明"
+        },
+        {
+          "id": "114590034",
+          "name": "李小華"
+        },
+        {
+          "id": "114590056",
+          "name": "張大同"
+        }
+      ],
+      "judgerSettings": {
+        "timeLimit": 10000,
+        "memoryLimit": 10240,
+        "compareMode": "loose",
+        "compileTimeout": 30000,
+        "compileMemoryLimit": -1,
+        "maxConcurrentJobs": 4,
+        "maxSystemRetries": 2
+      },
+      "submitGraceSeconds": 60,
+      "sections": [
+        {
+          "id": "s1",
+          "title": "Section 1",
+          "maxScore": 100,
+          "puzzles": [
+            {
+              "id": "p1",
+              "language": "Python"
+            },
+            {
+              "id": "p2",
+              "language": "C"
+            },
+            {
+              "id": "p3",
+              "language": "Python",
+              "timeLimit": 2000,
+              "memoryLimit": 2048
+            }
+          ]
+        }
+      ],
+      "wrappedExamKey": {
+        "salt": "Yt9x457i6tw0kDXpFUYv7w==",
+        "iv": "Pmlg4ytwPRKDhgI2",
+        "ciphertext": "mPNnAIu7IWn6s2qOJB7HjziTLPosVAC+iMX1xlD36e8hDpBq63Ghx4i5v17Z3Dn5vEaBYumyyhEoiKesEnwCSg==",
+        "tag": "FbXwYWkJC1JS4H0cYvgV7Q=="
+      }
+    },
+    "cipher": {
+      "iv": "9gLeTvuBBdzE+BMl",
+      "ciphertext": "JFupVpCZkq5Zr4U92v7mrMJVrneXm+YFndMhVzFMs9yVwusxyhXDge9J8URVJm0aGY8mmUwydDvsTdoXh9Z9PgQMNbq4dE+QHQthnJBJvm42lIg2hR1Fj+p3JJlXLccx+zmHnbi9wwG2JUzoOMyA70kffHhtfnuFtSu8KilGtrDT5Yxibg/bjICBwGbINmjXjxsGToaqPaMQJ9FzZDGkWs4graG3RPNwGZ7OzqNT2x+/KnHc0MROscUoE1alxw0iLz1k6iLSUq01GgtOMgQ3N8ndR8bCS+86qZb5g5ORs1jJhpmXM8yuGFpjNRY1GVbTJ4c7aFu4NW+KVA2PkY5dLK3tU1SKvJFQp1lsOC1VoruTSi0VYbCPwdKCA2QpU0Okx4a2zzXohGi6gS1aFjdbEF9NWj77VtBZwAMIAxQwyEPENWWuJ3r8X1jtg8w6JO7xj2lFA0C/D5Aa6aNvQJvCaCMvl1OOC4/oMyvFOVCdKl9jN4hb9NUsiyXlSK455p1bSd47HltoH1E+HsVQ31oXPucfPGN8JNWwLWe7YHFbxkBpSWf58tTAvN26MnnUnMRyQzmi0IaM1cYEkkDDzcGEn0ROCGSeqh4u2DDbUiSJgaRpt7+Y/dHa3yRMEWBsIvBifvotxTJL9Wuc24XSg3FTV4UolITezyhzinF4UdY1SpFFv7aqfDQqDrGG3bErgzVGJJf+WfVYTpkBPQdR1mizxR3JKgvjz41j4Onx13sUbC5cwzXbydc/Y8kVpAyaqekeB2ukMtAsoNmcfjRmNhitmyoL+CF5UKpgYkQ59RptbWqZTC0Q7tcSNl2PdgewGADsRzzhsRGbFX/fid3+SymTtlnfN8r7tN5AgG4Wl/fymtw+eSe2JIdBO51KcOfy/QMjMK7UXqseVUvfPMSNtPFrv65sBnedVu3etKhW/gLW9XSDVQ6r9SQ+qWER/oad4ClyyNEKxDSuIRsJOHIk+aQXGFzX9pVA2kZuegwu8VYOADOjEQQ0WQEOZ7BgNhEDlpehszff8FT1X5MnrnyT/YCwRNDqlJrIm2LVE3E0ftIGOU40rv8Vet8L1hR2h1TyjvojZQLGoFLBmixu6CCb8+Zef3N5M94+ZWw6Fu/GMfGO1yBlfPR9JuGz8Zu1hbSy8EODnhcY1H1N/vg3mRJSPYHBfPFqSffuS4vMWDmU7zj5kMDEsmshAgAUYBIkhp+4DYrOThChuYmhVBUMWXFj90rFBWvfegM3cw7VEElG3IP+Rcq3PzW7iuoyMvY1qNscuNWspSTjvLob9lxq8G0pL6Yn0p2nLDje1jlmIWAsVK6QJWX7LeE3V8orhBpjM53jS8tymKMMIoULeuka9xCA/mfJtYr/OQsVmvip3Wsyv5T5wLBmKXie7dQE6xXIhpmmoO9etJivo5G70VRE1C5A21hLkVu39Itc0va0sczQwMD4wLGANFLYeKJ+LA==",
+      "tag": "HZk1vO2WZ+h95zgWFMYQPw=="
+    }
+  },
+  "response": {
+    "iv": "CKA0zCFHBD+ryXZv",
+    "ciphertext": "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",
+    "tag": "ZzoGvu+Be8/4DKvHZWJbyw=="
+  }
+}

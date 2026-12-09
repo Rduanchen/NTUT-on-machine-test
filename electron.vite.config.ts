@@ -11,6 +11,10 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin(), bytecodePlugin()]
   },
   renderer: {
+    server: {
+      port: 5174,
+      strictPort: true
+    },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src')

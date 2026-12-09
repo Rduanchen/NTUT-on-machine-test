@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { examConfigSchema as backendSchema } from '../../../ntut-exam-v2/backend/src/schemas/config.schema';
+import delivery from '../fixtures/paper-delivery.fixture.json';
 import {
   backendExamConfigSchema,
   examConfigPayloadSchema,
@@ -16,17 +16,26 @@ const source = JSON.parse(
 );
 
 describe('backend config.json import', () => {
-  it('parses the same paper and applies the same defaults as the backend', () => {
-    expect(backendExamConfigSchema.parse(source)).toEqual(backendSchema.parse(source));
+  it('applies the defaults captured in the backend wire contract', () => {
+    expect(backendExamConfigSchema.parse(source)).toEqual(delivery.config);
   });
 
   it.each([
     ['missing sections', { ...source, sections: undefined }],
     ['empty start password', { ...source, environmentVariables: { startPassword: '' } }],
     ['invalid IP', { ...source, accessibleUsers: [{ id: '1', name: 'Student', ip: 'invalid' }] }]
-  ])('rejects %s just as the backend does', (_name, value) => {
-    expect(backendSchema.safeParse(value).success).toBe(false);
+  ])('rejects %s according to the import contract', (_name, value) => {
     expect(backendExamConfigSchema.safeParse(value).success).toBe(false);
+  });
+
+  it('opens a captured backend paper with the configured password', () => {
+    const payload = examConfigPayloadSchema.parse(delivery.payload);
+    const key = cryptoService.unwrapExamKey(payload.meta.wrappedExamKey, delivery.config.environmentVariables.startPassword);
+    const secret = examConfigSecretSchema.parse(cryptoService.decryptExamPaper(payload.cipher, key));
+    const merged = mergeExamConfig(payload.meta, secret);
+    expect(merged.sections?.flatMap(section => section.puzzles).map(puzzle => ({ id: puzzle.id, title: puzzle.title, subtasks: puzzle.subtasks }))).toEqual(
+      delivery.config.sections.flatMap(section => section.puzzles).map(puzzle => ({ id: puzzle.id, title: puzzle.title, subtasks: puzzle.subtasks }))
+    );
   });
 
   it('seals the plain config and opens it with its start password', () => {
